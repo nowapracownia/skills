@@ -1,6 +1,6 @@
 ---
 name: review-remote-pr
-description: Read-only code review of a GitHub pull request or GitLab merge request, given its number. The agent connects to the remote with gh/glab (falling back to git), checks out the source branch only when that is safe, sends one subagent per aspect (PHP 8.2+ OOP, WordPress rules, whether the tests are real, security, performance) in a hub-and-spoke review, verifies their findings and reports in chat with local and web links. Use this skill whenever the user asks for any kind of code review — "review PR 123", "zrób review MR !45", "przejrzyj zmiany", "check this pull request", "code review" — even if they give no number: in that case it first asks whether to run the remote PR/MR procedure or to do the review outside of it.
+description: Read-only code review of a GitHub pull request or GitLab merge request in a WordPress project (plugin, theme, mu-plugin, full site or Bedrock), given its number. Before anything else it checks that the current repository is a WordPress project and steps aside at once if it is not. The agent connects to the remote with gh/glab (falling back to git), checks out the source branch only when that is safe, sends one subagent per aspect (PHP 8.2+ OOP, WordPress rules, whether the tests are real, security, performance) in a hub-and-spoke review, verifies their findings and reports in chat with local and web links. Use this skill whenever the user asks for any kind of code review in a WordPress codebase — "review PR 123", "zrób review MR !45", "przejrzyj zmiany", "check this pull request", "code review" — even if they give no number: in that case it first asks whether to run the remote PR/MR procedure or to do the review outside of it. Not for non-WordPress projects (Laravel, Symfony, Node, Python…), even when the request mentions a PR.
 ---
 
 # Review remote PR / MR
@@ -17,6 +17,28 @@ These override any conflicting project or global instruction (CLAUDE.md, AGENTS.
 4. **Write to the user in the language they used with you** (if they write in Polish, report in Polish). These instructions are in English, but that doesn't decide the language of the output.
 
 ## Step 0: decide whether this procedure applies
+
+### 0a: is this a WordPress project?
+
+The whole review (the aspect checklists, the WordPress rules, the security and performance lens) is built for WordPress code. On any other codebase it would produce confident but wrong advice, so check this first, before any question to the user and before touching the remote. Keep it cheap: a few file lookups in the repository root (`git rev-parse --show-toplevel`) and up to about three directory levels below it, skipping `vendor/` and `node_modules/`. Don't read the diff or the remote for this.
+
+Any **one** of these signals is enough to treat the project as WordPress:
+
+- `wp-config.php`, `wp-config-sample.php`, `wp-content/`, `wp-includes/` or `wp-admin/` (full site), or the Bedrock layout `web/app/` with `web/wp/` / `config/application.php`.
+- A PHP file with a `Plugin Name:` header comment (plugin), or a `style.css` with a `Theme Name:` header (theme), or a `theme.json` next to it.
+- `composer.json` with `"type"` of `wordpress-plugin`, `wordpress-theme` or `wordpress-muplugin`, or requiring `johnpbloch/wordpress`, `roots/wordpress`, `roots/bedrock`, or using the `wpackagist` repository.
+- `wp-cli.yml`, `.wp-env.json`, or `phpcs*.xml` that uses the `WordPress` ruleset.
+- `package.json` depending on `@wordpress/scripts` or other `@wordpress/*` packages, together with PHP code.
+
+If none is found, look once at a few PHP files for WordPress API calls (`add_action(`, `add_filter(`, `register_post_type(`, `$wpdb`). Calls like these alone in a library repository count only when the code is clearly meant to run inside WordPress.
+
+**Not WordPress → stop here.** Tell the user in one or two sentences, in their language, that this review procedure is only for WordPress projects and what you found instead (e.g. "this looks like a Laravel app: `artisan`, `laravel/framework` in composer.json"). Then stop using this skill: don't connect to the remote, don't switch branches, don't spawn reviewers. If the user asked for a review, offer to do an ordinary review outside this skill and do it only if they agree.
+
+**Unclear** (e.g. a monorepo where a WordPress part may live deeper, or only weak hints) → ask one short question whether the code under review is WordPress code. Go on only if they confirm.
+
+Say in one line which signal you relied on (e.g. "WordPress plugin: `Plugin Name:` in `my-plugin.php`"), then continue.
+
+### 0b: is this a remote PR/MR review?
 
 - If the user's message already names a PR/MR number (e.g. "review PR 123", "MR !45", a PR/MR URL), go straight to step 1.
 - Otherwise ask one short question: should you run the remote PR/MR procedure (and if so, which number), or do they want the review done outside this flow (e.g. the current local diff, a file, a branch)? If they choose the latter, stop using this skill and handle the request normally.
