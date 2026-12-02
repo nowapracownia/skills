@@ -198,6 +198,7 @@ If there are no findings, say so plainly and keep the "Looks good" section.
 
   ```
   python <skill-dir>/scripts/pr_links.py --host github|gitlab --web-url <PR/MR web URL> --sha <head-sha> --path <repo-relative path> --start <line> [--end <line>] [--in-diff]
+  php <skill-dir>/scripts/pr_links.php   (same options, same output)
   ```
 
-  `<skill-dir>` is this skill's base directory. The script prints a `diff` link and a `blob` link. On GitHub the diff link opens the exact line. On GitLab it opens the file in the MR diff (a GitLab line anchor also needs the old-side line number), so name the line next to the link. A line comment is possible only on lines inside a diff hunk. When `in_diff` is false, the script prints only the blob link, and you note that a comment must go on the nearest changed line or on the PR as a whole.
+  `<skill-dir>` is this skill's base directory. Use the Python script if Python is installed (`python`, `python3` or `py`). If it isn't, or if the command fails before printing anything (on Windows, `python` may only be a Microsoft Store stub), use the PHP script. Every WordPress developer has the PHP CLI, so the PHP script is always available. Pick the interpreter once, on the first finding, and use it for the rest of the report. The script prints a `diff` link and a `blob` link. On GitHub the diff link opens the exact line. On GitLab it opens the file in the MR diff (a GitLab line anchor also needs the old-side line number), so name the line next to the link. A line comment is possible only on lines inside a diff hunk. When `in_diff` is false, the script prints only the blob link, and you note that a comment must go on the nearest changed line or on the PR as a whole.
